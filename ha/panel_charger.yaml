@@ -1,0 +1,117 @@
+# Wall-iPad charger logic, taken from the home's hall package.
+
+# Yläkerta wall-iPad charger (Pete 2026-12-04, design in notes in the private home repo "Battery care"). The decision lives
+# in one binary sensor so Mona and the panel can read why; the automation only makes the plug follow it.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: state
+        entity_id:
+          - sensor.ipad_ylakerta_akku
+          - binary_sensor.paneeli_ylakerta_online
+          - switch.aula_paneelin_laturi
+          - input_number.panel_charge_low
+          - input_number.panel_charge_high
+          - input_number.panel_charge_floor
+      - trigger: homeassistant
+        event: start
+    variables:
+      # The battery % comes from MDM every 30 min (house_ipad_mdm.yaml). Order matters: failsafes first, then the
+      # band, then price. Prices: today's hourly means from the floor-heating sensor (the electricity price package).
+      syy: >-
+        {% set s = states.sensor.ipad_ylakerta_akku %}
+        {% set b = states('sensor.ipad_ylakerta_akku') | float(-1) %}
+        {% set fresh = s is not none and b >= 0 and (now() - s.last_updated).total_seconds() < 4500 %}
+        {% set low = states('input_number.panel_charge_low') | float(30) %}
+        {% set high = states('input_number.panel_charge_high') | float(60) %}
+        {% set floor = states('input_number.panel_charge_floor') | float(25) %}
+        {% set drain = [states('input_number.panel_drain_rate') | float(10), 1] | max %}
+        {% set hourly = state_attr('sensor.electricity_cheap_hours', 'hourly') or [] %}
+        {% set h = now().hour %}
+        {% set last = [h + ((b - low) / drain) | int(0), 23] | min %}
+        {% set window = hourly[h:last + 1] | select('number') | list %}
+        {% set p = hourly[h] if hourly | count > h else none %}
+        {% set cheapest = p is number and window | count > 0 and p <= window | min %}
+        {% if not fresh %}vanha akkutieto
+        {% elif is_state('binary_sensor.paneeli_ylakerta_online', 'off') %}paneeli ei vastaa
+        {% elif b <= floor %}hätälataus
+        {% elif b >= high %}yläraja
+        {% elif is_state('switch.aula_paneelin_laturi', 'on') %}ladataan ylärajaan
+        {% elif b <= low %}alaraja
+        {% elif b <= (low + high) / 2 and cheapest %}halvin tunti
+        {% else %}odottaa{% endif %}
+    binary_sensor:
+      - name: Paneelin laturi · Lataa
+        unique_id: aula_paneelin_laturi_lataa
+        default_entity_id: binary_sensor.aula_paneelin_laturi_lataa
+        device_class: battery_charging
+        state: "{{ syy | trim not in ['yläraja', 'odottaa'] }}"
+        attributes:
+          syy: "{{ syy | trim }}"
+          akku: "{{ states('sensor.ipad_ylakerta_akku') }}"
+
+automation:
+  - id: aula_panel_charger
+    alias: Aula · Paneelin laturi
+    description: >-
+      L3: keeps the Yläkerta wall iPad's battery between panel_charge_low and _high (30-60 %) instead of on the
+      charger at 100 % (old iPads swell). Below the middle of the band it charges in the cheapest Nord Pool hour before
+      it would reach the low limit (drain panel_drain_rate %/h), then to the high limit. Charges at once below
+      panel_charge_floor, when the MDM battery reading is over 75 min old, or when the panel heartbeat is missing.
+      Near the high limit it asks MDM for a fresh reading every 10 min so it stops on time.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.aula_paneelin_laturi_lataa
+        to: ~
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - variables:
+          want: "{{ 'on' if is_state('binary_sensor.aula_paneelin_laturi_lataa', 'on') else 'off' }}"
+      - if: "{{ not is_state('switch.aula_paneelin_laturi', want) and states('switch.aula_paneelin_laturi') in ['on', 'off'] }}"
+        then:
+          - action: "switch.turn_{{ want }}"
+            target: {entity_id: switch.aula_paneelin_laturi}
+      - if: >-
+          {{ want == 'on' and now().minute % 10 == 0
+             and states('sensor.ipad_ylakerta_akku') | float(0) >= states('input_number.panel_charge_high') | float(60) - 10 }}
+        then:
+          - action: rest_command.ipad_mdm_refresh
+            continue_on_error: true
+
+input_number:
+  panel_charge_low:
+    name: Paneeli · Lataus, alaraja
+    min: 20
+    max: 60
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
+  panel_charge_high:
+    name: Paneeli · Lataus, yläraja
+    min: 40
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
+  panel_charge_floor:
+    name: Paneeli · Lataus, heti alle
+    min: 10
+    max: 40
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
+  panel_drain_rate:
+    name: Paneeli · Akun kulutus
+    min: 2
+    max: 30
+    step: 0.5
+    unit_of_measurement: "%/h"
+    mode: box

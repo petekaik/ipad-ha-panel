@@ -1,0 +1,147 @@
+# Wall panel usage telemetry (bounded-home-agents notes in the private home repo). The iPad panels log in as non-admin users, which may call
+# scripts but not fire events; this script turns their batched UI events into a recorder event the panel loop reads.
+# panel_digest: Pete's on/off for the panel loop's weekly push (and its alerts); off = the loop sends nothing.
+
+input_boolean:
+  panel_digest:
+    name: Paneelin viikkokooste
+    icon: mdi:tablet-dashboard
+
+script:
+  paneeli_telemetria:
+    alias: Paneelin telemetria
+    description: >-
+      Seinäpaneelin käyttötiedot (napautukset, virheet, latausaika) talletetaan tapahtumana paneelin
+      kehityssilmukan analyysiä varten. Paneeli kutsuu tätä itse puolen tunnin välein.
+    mode: queued
+    max: 10
+    fields:
+      d:
+        name: Data
+        required: true
+        selector:
+          text:
+            multiline: false
+    sequence:
+      - event: paneeli_telemetria
+        event_data:
+          d: "{{ d }}"
+
+  # Panel health (Pete 2026-12-03). The page calls this every 5 min with a small JSON:
+  # {"p": HA user name, "v": version, "ch": live|next, "up": s connected, "rc": reconnects last hour,
+  #  "q": commands that waited, "drop": commands dropped, "err": last error, "vp": viewport}.
+  # The sensors below keep the last one per panel; Mona reads them like any state.
+  paneeli_syke:
+    alias: Paneelin syke
+    description: >-
+      Seinäpaneeli kertoo viiden minuutin välein olevansa hengissä (yhteysaika, uudelleenyhdistykset,
+      jonotetut ja pudotetut komennot). Paneeli kutsuu tätä itse.
+    mode: queued
+    max: 10
+    fields:
+      d:
+        name: Data
+        required: true
+        selector:
+          text:
+            multiline: false
+    sequence:
+      - event: paneeli_syke
+        event_data:
+          d: "{{ d }}"
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: paneeli_syke
+    conditions:
+      - "{{ (trigger.event.data.d | from_json).p == 'Paneeli Yläkerta' }}"
+    sensor:
+      - name: Paneeli Yläkerta · Syke
+        unique_id: paneeli_ylakerta_syke
+        default_entity_id: sensor.paneeli_ylakerta_syke
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes: &syke_attrs
+          version: "{{ (trigger.event.data.d | from_json).v }}"
+          channel: "{{ (trigger.event.data.d | from_json).ch }}"
+          connected_s: "{{ (trigger.event.data.d | from_json).up | int(0) }}"
+          reconnects_1h: "{{ (trigger.event.data.d | from_json).rc | int(0) }}"
+          queued: "{{ (trigger.event.data.d | from_json).q | int(0) }}"
+          dropped: "{{ (trigger.event.data.d | from_json).drop | int(0) }}"
+          last_error: "{{ (trigger.event.data.d | from_json).err | default('', true) }}"
+          viewport: "{{ (trigger.event.data.d | from_json).vp }}"
+  - triggers:
+      - trigger: event
+        event_type: paneeli_syke
+    conditions:
+      - "{{ (trigger.event.data.d | from_json).p == 'Paneeli Alakerta' }}"
+    sensor:
+      - name: Paneeli Alakerta · Syke
+        unique_id: paneeli_alakerta_syke
+        default_entity_id: sensor.paneeli_alakerta_syke
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes: *syke_attrs
+  - binary_sensor:
+      - name: Paneeli Yläkerta · Yhteydessä
+        unique_id: paneeli_ylakerta_online
+        default_entity_id: binary_sensor.paneeli_ylakerta_online
+        device_class: connectivity
+        state: "{{ now() - (states('sensor.paneeli_ylakerta_syke') | as_datetime(now() - timedelta(days=1))) < timedelta(minutes=12) }}"
+        availability: "{{ has_value('sensor.paneeli_ylakerta_syke') }}"
+      - name: Paneeli Alakerta · Yhteydessä
+        unique_id: paneeli_alakerta_online
+        default_entity_id: binary_sensor.paneeli_alakerta_online
+        device_class: connectivity
+        state: "{{ now() - (states('sensor.paneeli_alakerta_syke') | as_datetime(now() - timedelta(days=1))) < timedelta(minutes=12) }}"
+        availability: "{{ has_value('sensor.paneeli_alakerta_syke') }}"
+
+automation:
+  - id: house_panel_health_alert
+    alias: Talo · Paneelin terveys
+    description: >-
+      L3: push to Pete when a wall panel is offline 30 min (07-22), reconnects more than 10 times an hour, or drops
+      commands. Says whether the iPad is still on Wi-Fi (UniFi tracker) so a dead page and a dead iPad differ.
+      Silent while panel_digest is off, and until a panel has sent its first heartbeat (availability).
+    mode: queued
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: [binary_sensor.paneeli_ylakerta_online, binary_sensor.paneeli_alakerta_online]
+        from: "on"
+        to: "off"
+        for: {minutes: 30}
+        id: offline
+      - trigger: template
+        value_template: "{{ state_attr('sensor.paneeli_ylakerta_syke', 'reconnects_1h') | int(0) > 10 }}"
+        id: rc_ylakerta
+      - trigger: template
+        value_template: "{{ state_attr('sensor.paneeli_alakerta_syke', 'reconnects_1h') | int(0) > 10 }}"
+        id: rc_alakerta
+      - trigger: state
+        entity_id: [sensor.paneeli_ylakerta_syke, sensor.paneeli_alakerta_syke]
+        attribute: dropped
+        id: dropped
+    conditions:
+      - condition: state
+        entity_id: input_boolean.panel_digest
+        state: "on"
+      - condition: time
+        after: "07:00:00"
+        before: "22:00:00"
+      - "{{ trigger.id != 'dropped' or (trigger.to_state.attributes.dropped | int(0)) > (trigger.from_state.attributes.dropped | int(0) if trigger.from_state else 0) }}"
+    variables:
+      floor: >-
+        {{ 'Yläkerta' if 'ylakerta' in (trigger.entity_id | default('') ~ trigger.id) else 'Alakerta' }}
+      wifi: >-
+        {% set t = 'device_tracker.ipad_' ~ ('ylakerta' if floor == 'Yläkerta' else 'alakerta') %}
+        {{ 'iPad Wi-Fi:ssä' if is_state(t, 'home') else 'iPad ei Wi-Fi:ssä' }}
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          title: "Paneeli {{ floor }}"
+          message: >-
+            {% if trigger.id == 'offline' %}Ei yhteyttä 30 min ({{ wifi }}).
+            {% elif trigger.id == 'dropped' %}Komentoja pudonnut: {{ trigger.to_state.attributes.dropped }} ({{ wifi }}).
+            {% else %}Yli 10 uudelleenyhdistystä tunnissa ({{ wifi }}).{% endif %}

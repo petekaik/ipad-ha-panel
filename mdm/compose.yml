@@ -1,0 +1,85 @@
+# Self-hosted MDM for the two wall iPads (notes in the private home repo, phase 1).
+# Runs on the home NAS from /srv/mdm (secrets there, mode 600, never in git):
+#   .env              MDM_IPV4, NANOMDM_API_KEY, SCEP_CHALLENGE
+#   scep/depot/       SCEP CA (ca.pem, ca.key), created once with `scepserver ca -init`
+#   nanomdm/db/       filekv storage (enrollments, queue, push cert)
+#   bin/scepserver    micromdm/scep v2.3.0 release binary
+#   pushcert/         backup of ~/mdm-push (renewal next year)
+#   caddy/data/       Caddy's internal CA; its root.crt goes into the enrollment profile
+# LAN only: nothing here is port-forwarded. iPads reach it over the eth1 macvlan IP; Apple only sends wake-up pushes.
+services:
+  caddy:
+    image: caddy:2
+    container_name: mdm-caddy
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/data:/data
+      - ./caddy/config:/config
+    environment:
+      - MDM_IPV4=${MDM_IPV4}
+    networks:
+      eth1:
+        ipv4_address: ${MDM_IPV4}
+      mdm: {}
+    logging: &log
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  nanomdm:
+    image: ghcr.io/micromdm/nanomdm:0.9.0   # ghcr tags have no 'v'
+    container_name: mdm-nanomdm
+    restart: unless-stopped
+    # Device identity certs come from our SCEP CA; SignMessage=true in the profile, so no client-TLS at Caddy.
+    # API key via env, so it is not visible in the process list.
+    environment:
+      - NANOMDM_API=${NANOMDM_API_KEY}
+    command:
+      - -ca=/scep/ca.pem
+      - -storage=filekv
+      - -storage-dsn=/db
+      - -listen=:9000
+      - -webhook-url=http://bridge:8080/webhook
+    volumes:
+      - ./scep/depot/ca.pem:/scep/ca.pem:ro
+      - ./nanomdm/db:/db
+    networks: [mdm]
+    logging: *log
+
+  scep:
+    # There is no official scep image: the static scepserver v2.3.0 linux-amd64 binary from the micromdm/scep GitHub
+    # release sits at /srv/mdm/bin/scepserver and runs in alpine.
+    image: alpine:3.21
+    container_name: mdm-scep
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/scepserver"]
+    command: ["-depot", "/depot", "-port", "2016", "-challenge", "${SCEP_CHALLENGE}", "-allowrenew", "0"]
+    volumes:
+      - ./bin/scepserver:/usr/local/bin/scepserver:ro
+      - ./scep/depot:/depot
+    networks: [mdm]
+    logging: *log
+
+  bridge:
+    # NanoMDM webhook -> HA sensors; bounded refresh/restart API for HA and Mona (bridge/mdm_bridge.py).
+    image: python:3.12-alpine
+    container_name: mdm-bridge
+    restart: unless-stopped
+    command: ["python", "-u", "/app/mdm_bridge.py"]
+    environment:
+      - NANOMDM_API_KEY=${NANOMDM_API_KEY}
+      - HA_WEBHOOK_URL=${HA_WEBHOOK_URL}
+      - BRIDGE_TOKEN=${BRIDGE_TOKEN}
+      - IPAD_SERIALS=${IPAD_SERIALS:-}
+      - TZ=Europe/Helsinki
+    volumes:
+      - ./bridge/mdm_bridge.py:/app/mdm_bridge.py:ro
+      - ./bridge/data:/data
+    networks: [mdm]
+    logging: *log
+
+networks:
+  eth1:
+    external: true
+    name: eth1
+  mdm: {}

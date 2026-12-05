@@ -1,0 +1,620 @@
+{
+ "get_states": [
+  {
+   "entity_id": "light.olohuone_katto",
+   "state": "on",
+   "attributes": {
+    "brightness": 180,
+    "friendly_name": "Katto",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.olohuone_lukuvalo",
+   "state": "off",
+   "attributes": {
+    "brightness": null,
+    "friendly_name": "Lukuvalo",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.keittio_katto",
+   "state": "off",
+   "attributes": {
+    "brightness": null,
+    "friendly_name": "Katto",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.keittio_tyotaso",
+   "state": "on",
+   "attributes": {
+    "brightness": 255,
+    "friendly_name": "Työtaso",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.makuuhuone_katto",
+   "state": "off",
+   "attributes": {
+    "brightness": null,
+    "friendly_name": "Katto",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.tyohuone_poyta",
+   "state": "on",
+   "attributes": {
+    "brightness": 120,
+    "friendly_name": "Pöytä",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "light.piha_valot",
+   "state": "off",
+   "attributes": {
+    "brightness": null,
+    "friendly_name": "Pihavalot",
+    "supported_color_modes": [
+     "brightness"
+    ],
+    "color_mode": "brightness",
+    "supported_features": 32
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "cover.olohuone_verho",
+   "state": "open",
+   "attributes": {
+    "current_position": 100,
+    "device_class": "shade",
+    "friendly_name": "Verho",
+    "supported_features": 15
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "cover.makuuhuone_verho",
+   "state": "closed",
+   "attributes": {
+    "current_position": 0,
+    "device_class": "shade",
+    "friendly_name": "Verho",
+    "supported_features": 15
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "media_player.olohuone_kaiutin",
+   "state": "playing",
+   "attributes": {
+    "volume_level": 0.3,
+    "is_volume_muted": false,
+    "media_title": "Demo",
+    "source": "Radio",
+    "source_list": [
+     "Radio",
+     "TV"
+    ],
+    "friendly_name": "Kaiutin",
+    "supported_features": 152463
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "climate.makuuhuone_lattia",
+   "state": "heat",
+   "attributes": {
+    "current_temperature": 22.5,
+    "temperature": 23,
+    "min_temp": 5,
+    "max_temp": 40,
+    "hvac_modes": [
+     "off",
+     "heat"
+    ],
+    "friendly_name": "Lattialämmitys",
+    "supported_features": 1
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "sensor.olohuone_lampotila",
+   "state": "21.4",
+   "attributes": {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C",
+    "state_class": "measurement",
+    "friendly_name": "Lämpötila"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "sensor.keittio_lampotila",
+   "state": "22.0",
+   "attributes": {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C",
+    "state_class": "measurement",
+    "friendly_name": "Lämpötila"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "sensor.makuuhuone_lampotila",
+   "state": "20.8",
+   "attributes": {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C",
+    "state_class": "measurement",
+    "friendly_name": "Lämpötila"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "sensor.tyohuone_lampotila",
+   "state": "21.9",
+   "attributes": {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C",
+    "state_class": "measurement",
+    "friendly_name": "Lämpötila"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "sensor.piha_lampotila",
+   "state": "-3.2",
+   "attributes": {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C",
+    "state_class": "measurement",
+    "friendly_name": "Lämpötila"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "switch.tyohuone_tuuletin",
+   "state": "off",
+   "attributes": {
+    "friendly_name": "Tuuletin"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "weather.koti",
+   "state": "cloudy",
+   "attributes": {
+    "temperature": -3.2,
+    "temperature_unit": "°C",
+    "humidity": 85,
+    "friendly_name": "Sää"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "person.asukas_a",
+   "state": "home",
+   "attributes": {
+    "friendly_name": "Asukas A"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "person.asukas_b",
+   "state": "not_home",
+   "attributes": {
+    "friendly_name": "Asukas B"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "alarm_control_panel.koti",
+   "state": "disarmed",
+   "attributes": {
+    "friendly_name": "Hälytys",
+    "supported_features": 3
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  },
+  {
+   "entity_id": "script.paneeli_telemetria",
+   "state": "off",
+   "attributes": {
+    "friendly_name": "Paneelin telemetria"
+   },
+   "last_changed": "2026-12-01T12:00:00+00:00",
+   "last_reported": "2026-12-01T12:00:00+00:00",
+   "last_updated": "2026-12-01T12:00:00+00:00",
+   "context": {
+    "id": "x",
+    "parent_id": null,
+    "user_id": null
+   }
+  }
+ ],
+ "config/floor_registry/list": [
+  {
+   "aliases": [],
+   "floor_id": "alakerta",
+   "icon": null,
+   "level": 0,
+   "name": "Alakerta"
+  },
+  {
+   "aliases": [],
+   "floor_id": "ylakerta",
+   "icon": null,
+   "level": 1,
+   "name": "Yläkerta"
+  }
+ ],
+ "config/area_registry/list": [
+  {
+   "aliases": [],
+   "area_id": "olohuone",
+   "floor_id": "alakerta",
+   "icon": null,
+   "labels": [],
+   "name": "Olohuone",
+   "picture": null
+  },
+  {
+   "aliases": [],
+   "area_id": "keittio",
+   "floor_id": "alakerta",
+   "icon": null,
+   "labels": [],
+   "name": "Keittiö",
+   "picture": null
+  },
+  {
+   "aliases": [],
+   "area_id": "makuuhuone",
+   "floor_id": "ylakerta",
+   "icon": null,
+   "labels": [],
+   "name": "Makuuhuone",
+   "picture": null
+  },
+  {
+   "aliases": [],
+   "area_id": "tyohuone",
+   "floor_id": "ylakerta",
+   "icon": null,
+   "labels": [],
+   "name": "Työhuone",
+   "picture": null
+  },
+  {
+   "aliases": [],
+   "area_id": "piha",
+   "floor_id": null,
+   "icon": null,
+   "labels": [],
+   "name": "Piha",
+   "picture": null
+  }
+ ],
+ "config/entity_registry/list_for_display": {
+  "entity_categories": {
+   "0": "config",
+   "1": "diagnostic"
+  },
+  "entities": [
+   {
+    "ei": "light.olohuone_katto",
+    "pl": "demo",
+    "lb": [],
+    "ai": "olohuone"
+   },
+   {
+    "ei": "light.olohuone_lukuvalo",
+    "pl": "demo",
+    "lb": [],
+    "ai": "olohuone"
+   },
+   {
+    "ei": "light.keittio_katto",
+    "pl": "demo",
+    "lb": [],
+    "ai": "keittio"
+   },
+   {
+    "ei": "light.keittio_tyotaso",
+    "pl": "demo",
+    "lb": [],
+    "ai": "keittio"
+   },
+   {
+    "ei": "light.makuuhuone_katto",
+    "pl": "demo",
+    "lb": [],
+    "ai": "makuuhuone"
+   },
+   {
+    "ei": "light.tyohuone_poyta",
+    "pl": "demo",
+    "lb": [],
+    "ai": "tyohuone"
+   },
+   {
+    "ei": "light.piha_valot",
+    "pl": "demo",
+    "lb": [],
+    "ai": "piha"
+   },
+   {
+    "ei": "cover.olohuone_verho",
+    "pl": "demo",
+    "lb": [],
+    "ai": "olohuone"
+   },
+   {
+    "ei": "cover.makuuhuone_verho",
+    "pl": "demo",
+    "lb": [],
+    "ai": "makuuhuone"
+   },
+   {
+    "ei": "media_player.olohuone_kaiutin",
+    "pl": "demo",
+    "lb": [],
+    "ai": "olohuone"
+   },
+   {
+    "ei": "climate.makuuhuone_lattia",
+    "pl": "demo",
+    "lb": [],
+    "ai": "makuuhuone"
+   },
+   {
+    "ei": "sensor.olohuone_lampotila",
+    "pl": "demo",
+    "lb": [],
+    "ai": "olohuone"
+   },
+   {
+    "ei": "sensor.keittio_lampotila",
+    "pl": "demo",
+    "lb": [],
+    "ai": "keittio"
+   },
+   {
+    "ei": "sensor.makuuhuone_lampotila",
+    "pl": "demo",
+    "lb": [],
+    "ai": "makuuhuone"
+   },
+   {
+    "ei": "sensor.tyohuone_lampotila",
+    "pl": "demo",
+    "lb": [],
+    "ai": "tyohuone"
+   },
+   {
+    "ei": "sensor.piha_lampotila",
+    "pl": "demo",
+    "lb": [],
+    "ai": "piha"
+   },
+   {
+    "ei": "switch.tyohuone_tuuletin",
+    "pl": "demo",
+    "lb": [
+     "paneeli"
+    ],
+    "ai": "tyohuone"
+   },
+   {
+    "ei": "weather.koti",
+    "pl": "demo",
+    "lb": []
+   },
+   {
+    "ei": "person.asukas_a",
+    "pl": "demo",
+    "lb": []
+   },
+   {
+    "ei": "person.asukas_b",
+    "pl": "demo",
+    "lb": []
+   },
+   {
+    "ei": "alarm_control_panel.koti",
+    "pl": "demo",
+    "lb": []
+   },
+   {
+    "ei": "script.paneeli_telemetria",
+    "pl": "demo",
+    "lb": []
+   }
+  ]
+ },
+ "config/device_registry/list": []
+}

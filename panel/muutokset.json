@@ -1,0 +1,14 @@
+[
+ {
+  "pvm": "2026-11-25",
+  "teksti": "Median toisto-, edellinen- ja seuraava-napit näkyvät nyt tavallisina yksivärisinä kuvakkeina värillisten emojien sijaan. Ne näyttävät samalta kuin vieressä olevat virtanappi ja äänenvoimakkuusnapit."
+ },
+ {
+  "pvm": "2026-11-22",
+  "teksti": "Kerrosten välillä voi vaihtaa pyyhkäisemällä vasemmalle tai oikealle (Yläkerta, Alakerta, Talo). Sivu seuraa sormea, ja uusi kerros liukuu näkyviin vanhan häivyttyessä, myös välilehteä napautettaessa. Lista kiertää alusta, eikä pystysuuntainen vieritys vaihda kerrosta."
+ },
+ {
+  "pvm": "2026-11-21",
+  "teksti": "Paneeli oppii käytöstä: napautukset, virheet ja latausaika tallentuvat kotiin. Uudet versiot latautuvat itsestään, kun paneelia ei käytetä. Muutokset näkyvät tästä ⓘ-merkistä."
+ }
+]

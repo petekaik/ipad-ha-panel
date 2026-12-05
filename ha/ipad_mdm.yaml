@@ -1,0 +1,102 @@
+# Wall iPads through the house MDM (notes in the private home repo, mdm/). L0/L1: sensors and bounded actions only.
+# mdm-bridge on the NAS posts DeviceInformation to this webhook every 30 min and on each check-in; trigger-based
+# template sensors keep the last values across HA restarts. Secrets (secrets.yaml on the NAS, never in git):
+#   ipad_mdm_webhook_id   same id as HA_WEBHOOK_URL in /srv/mdm/.env
+#   ipad_mdm_bridge_auth  "Bearer <BRIDGE_TOKEN>"
+# No automatic restarts yet: the remediation ladder (plan, "What Mona gets") is a separate step after a week of watching.
+
+template:
+  - triggers:
+      - trigger: webhook
+        webhook_id: !secret ipad_mdm_webhook_id
+        allowed_methods: [POST]
+        local_only: true
+    conditions:
+      - "{{ trigger.json.slug == 'ylakerta' }}"
+    sensor:
+      - name: iPad Yläkerta · Akku
+        unique_id: ipad_ylakerta_akku
+        default_entity_id: sensor.ipad_ylakerta_akku
+        device_class: battery
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ trigger.json.battery if trigger.json.battery is number else this.state }}"
+        attributes: &mdm_attrs
+          os: "{{ trigger.json.os }}"
+          model: "{{ trigger.json.model }}"
+          supervised: "{{ trigger.json.supervised }}"
+          free_gb: "{{ trigger.json.free_gb }}"
+          last_info: "{{ trigger.json.last_info }}"
+          last_restart: "{{ trigger.json.last_restart }}"
+      - name: iPad Yläkerta · MDM-yhteys
+        unique_id: ipad_ylakerta_mdm_checkin
+        default_entity_id: sensor.ipad_ylakerta_mdm_checkin
+        device_class: timestamp
+        state: "{{ trigger.json.last_checkin }}"
+  - triggers:
+      - trigger: webhook
+        webhook_id: !secret ipad_mdm_webhook_id
+        allowed_methods: [POST]
+        local_only: true
+    conditions:
+      - "{{ trigger.json.slug == 'alakerta' }}"
+    sensor:
+      - name: iPad Alakerta · Akku
+        unique_id: ipad_alakerta_akku
+        default_entity_id: sensor.ipad_alakerta_akku
+        device_class: battery
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ trigger.json.battery if trigger.json.battery is number else this.state }}"
+        attributes: *mdm_attrs
+      - name: iPad Alakerta · MDM-yhteys
+        unique_id: ipad_alakerta_mdm_checkin
+        default_entity_id: sensor.ipad_alakerta_mdm_checkin
+        device_class: timestamp
+        state: "{{ trigger.json.last_checkin }}"
+
+rest_command:
+  # Bounded by mdm-bridge itself: refresh max once per 5 min, restart max once per 2 h per iPad, only enrolled iPads.
+  ipad_mdm_refresh:
+    url: https://mdm.home.arpa/bridge/refresh
+    method: POST
+    headers:
+      authorization: !secret ipad_mdm_bridge_auth
+    verify_ssl: false
+    timeout: 10
+  ipad_mdm_restart:
+    url: "https://mdm.home.arpa/bridge/restart/{{ ipad }}"
+    method: POST
+    headers:
+      authorization: !secret ipad_mdm_bridge_auth
+    verify_ssl: false
+    timeout: 10
+
+script:
+  ipad_restart:
+    alias: iPad · Käynnistä uudelleen
+    description: >-
+      L1: restart one wall iPad through MDM (ipad = ylakerta or alakerta) and tell Pete. The bridge refuses a second
+      restart of the same iPad within 2 h.
+    mode: queued
+    fields:
+      ipad:
+        description: ylakerta or alakerta
+        required: true
+        selector:
+          select:
+            options: [ylakerta, alakerta]
+      reason:
+        description: Why (goes into the notification)
+        selector:
+          text:
+    sequence:
+      - action: rest_command.ipad_mdm_restart
+        data:
+          ipad: "{{ ipad }}"
+        response_variable: r
+      - action: notify.mobile_app_phone
+        data:
+          title: "iPad {{ 'Yläkerta' if ipad == 'ylakerta' else 'Alakerta' }}"
+          message: >-
+            {% if r.status in [200, 202] %}Käynnistetään uudelleen{% else %}Uudelleenkäynnistys ei mennyt läpi ({{ r.status }}){% endif %}{{ ': ' ~ reason if reason else '' }}

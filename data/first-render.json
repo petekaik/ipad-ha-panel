@@ -1,0 +1,12 @@
+{
+ "what": "first render of the panel page in ms (performance.now() when the first full build finished), every boot",
+ "period": [
+  "2026-11-21",
+  "2026-12-05"
+ ],
+ "note": "includes boots while the page waited on the login screen or the iPad was asleep; those are the long tail",
+ "boots_ms": {
+  "iPad Air (2013), iOS 12.5.8": [ 44343, 8621, 878, 703, 377, 384, 342, 1050, 1275, 1364, 434, 31751, 611 ],
+  "iPad (6th generation), iPadOS 17.7.11": [ 159101, 431, 746, 982, 341, 560, 504, 9424, 359, 1198, 506, 303, 505, 436, 522, 420, 41707, 201 ]
+ }
+}

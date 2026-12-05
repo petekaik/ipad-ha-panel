@@ -1,0 +1,43 @@
+# TLS with Caddy's own CA (LAN only). The root (caddy/data/caddy/pki/authorities/local/root.crt) is put in the
+# enrollment profile so the iPads trust it. Port 443 on the MDM macvlan IP.
+{
+	admin off
+	auto_https disable_redirects
+}
+
+https://{$MDM_IPV4} {
+	tls internal
+	handle /scep* {
+		reverse_proxy scep:2016
+	}
+	handle /mdm* {
+		reverse_proxy nanomdm:9000
+	}
+	# API (push cert, enqueue, push) is for the LAN tools only, guarded by NanoMDM's basic-auth key.
+	# HA's rest_commands (refresh, restart); the bridge checks its own bearer token.
+	handle /bridge/* {
+		reverse_proxy bridge:8080
+	}
+	handle /v1/* {
+		reverse_proxy nanomdm:9000
+	}
+	handle {
+		respond 404
+	}
+}
+
+# mdm-bridge -> HA webhook. The bridge sits only on the internal mdm network, and the NAS host cannot reach its own
+# macvlan containers (HA at .63), so Caddy (on both networks) relays the webhook path only, never the rest of HA.
+http://:8124 {
+	@hook path /api/webhook/*
+	handle @hook {
+		reverse_proxy homeassistant.local:8123 {
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+		}
+	}
+	handle {
+		respond 404
+	}
+}

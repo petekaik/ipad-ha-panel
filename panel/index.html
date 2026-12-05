@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<!-- Wall panel for the old iPad Air 1 (iOS 12.5, Safari 12.1): the HA frontend needs iOS 15.4.
+     Plain ES2018 + CSS grid only: no ?. / ?? / class fields / flex gap. See notes in the private home repo. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Koti">
+<title>Koti</title>
+<style>
+  :root { --bg:#111418; --card:#1c2128; --tile:#262c35; --text:#e8eaed; --dim:#8a919c; --on:#f4b740; --on-text:#1a1400; --bad:#e5534b; --ok:#3fb950; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:16px -apple-system,Helvetica,sans-serif; -webkit-user-select:none; user-select:none; }
+  header { position:-webkit-sticky; position:sticky; top:0; z-index:2; background:var(--bg); padding:20px 20px 10px; display:grid; grid-template-columns:auto 1fr auto; grid-gap:20px; align-items:center; }
+  #clock { font-size:52px; font-weight:200; line-height:1; }
+  #date { display:inline-block; color:var(--dim); font-size:15px; margin-top:4px; }
+  #info { font-size:17px; line-height:1.6; }
+  #info span { margin-right:16px; white-space:nowrap; }
+  #tabs { display:grid; grid-auto-flow:column; grid-gap:8px; }
+  .tab { padding:10px 18px; border-radius:20px; background:var(--card); color:var(--dim); font-size:17px; }
+  .tab.sel { background:var(--text); color:var(--bg); }
+  #pager { overflow:hidden; }   /* clips the page while it slides; the outgoing copy is position:fixed */
+  main { padding:0 20px 20px; display:grid; grid-gap:14px; align-items:start; }
+  .card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:14px; }
+  .card h2 { margin:0 0 4px; font-size:19px; font-weight:600; }
+  .occ { display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:8px; vertical-align:middle; background:transparent; }
+  .occ.on { background:var(--ok); }
+  .clim { color:var(--dim); font-size:15px; min-height:20px; margin-bottom:10px; }
+  .clim span { margin-right:12px; }
+  .alert { color:var(--bad); font-weight:600; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(122px,1fr)); grid-gap:8px; }
+  .t { background:var(--tile); border-radius:12px; padding:10px 12px; min-height:62px; transition:background .2s,opacity .2s; }
+  .t .n { font-size:15px; line-height:1.25; overflow-wrap:break-word; word-wrap:break-word; word-break:break-word; -webkit-hyphens:auto; hyphens:auto; }
+  .t .s { font-size:13px; color:var(--dim); margin-top:2px; }
+  .t.on { background:var(--on); color:var(--on-text); }
+  .t.on .s { color:var(--on-text); opacity:.7; }
+  .t.busy { opacity:.5; }
+  .t.na { opacity:.35; }
+  .t.bad { background:var(--bad); color:#fff; }
+  .cov { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; grid-gap:4px; margin-top:6px; }
+  .cov div { text-align:center; padding:6px 0; border-radius:8px; background:rgba(255,255,255,.08); }
+  .wide { grid-column:span 2; }
+  .t.on .cov div { background:rgba(0,0,0,.12); }
+  .cam { padding:0; overflow:hidden; background:#000; }
+  .cam img { display:block; width:100%; min-height:80px; }
+  .cam .n { padding:6px 10px; }
+  #info span.tap { text-decoration:underline; }
+  body { -webkit-touch-callout:none; }
+  .t { position:relative; }
+  .more { position:absolute; top:0; right:0; padding:8px 10px 16px 18px; font-size:18px; line-height:1; opacity:.55; }
+  .hasmore .n { padding-right:20px; }
+  #detail { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:4; background:rgba(0,0,0,.6); }
+  #detail .dbox { position:absolute; left:50%; top:50%; -webkit-transform:translate(-50%,-50%); transform:translate(-50%,-50%); width:92%; max-width:440px; max-height:90%; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--card); border-radius:16px; padding:14px 18px 18px; }
+  .dhead { display:grid; grid-template-columns:1fr auto; align-items:center; }
+  .dhead h3 { margin:0; font-size:20px; }
+  #rel { padding:4px 10px; color:var(--dim); }
+  .rnote { margin-top:12px; line-height:1.4; }
+  .dhead .x { padding:4px 4px 4px 20px; font-size:26px; color:var(--dim); }
+  .row { margin-top:14px; }
+  .row.na { opacity:.4; }
+  .rl { display:grid; grid-template-columns:1fr auto; color:var(--dim); font-size:15px; }
+  .btns { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; grid-gap:6px; margin-top:6px; }
+  .btns div { padding:12px 4px; text-align:center; border-radius:10px; background:var(--tile); font-size:15px; }
+  .btns div.sel { background:var(--on); color:var(--on-text); }
+  select { width:100%; margin-top:6px; padding:12px; font-size:17px; border-radius:10px; border:0; background:var(--tile); color:var(--text); -webkit-appearance:none; }
+  input[type=range] { -webkit-appearance:none; width:100%; height:40px; margin:2px 0 0; background:transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height:10px; border-radius:5px; background:var(--tile); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:34px; height:34px; margin-top:-12px; border-radius:50%; background:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.6); }
+  input.hue::-webkit-slider-runnable-track { background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }
+  input.ct::-webkit-slider-runnable-track { background:linear-gradient(to right,#ffa94d,#fff4e0,#d6e6ff); }
+  #sheet { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:4; background:rgba(0,0,0,.6); }
+  #sheet .box { position:absolute; left:50%; top:50%; width:300px; margin:-140px 0 0 -150px; background:var(--card); border-radius:16px; padding:16px; }
+  #sheet .box div { padding:14px; margin-top:8px; border-radius:10px; background:var(--tile); text-align:center; font-size:17px; }
+  #sheet .box h3 { margin:0 0 4px; text-align:center; }
+  #bar { display:none; position:fixed; left:0; right:0; bottom:0; padding:10px; text-align:center; background:var(--bad); color:#fff; z-index:3; }
+  #login { display:none; max-width:360px; margin:15vh auto; padding:24px; background:var(--card); border-radius:16px; }
+  #login input, #login button { display:block; width:100%; margin-top:12px; padding:14px; font-size:18px; border-radius:10px; border:0; -webkit-appearance:none; }
+  #login button { background:var(--on); color:var(--on-text); font-weight:600; }
+  #lerr { color:var(--bad); margin-top:10px; min-height:20px; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* stop iOS re-inflating text on rotation */
+  body { overflow-x:hidden; }
+  /* iPad (both orientations) / narrow: clock + tabs on one row, info wraps on its own row */
+  @media (max-width: 1100px) {
+    header { grid-template-columns:1fr auto; grid-gap:10px 16px; }
+    #info { grid-column:1 / -1; grid-row:2; font-size:16px; line-height:1.5; }
+    #info span { white-space:normal; display:inline-block; }
+  }
+  /* phones */
+  @media (max-width: 560px) {
+    header { padding:12px 12px 8px; }
+    #clock { font-size:38px; }
+    .tab { padding:8px 12px; font-size:15px; }
+    main { padding:0 12px 12px; }
+    .card { margin-bottom:10px; }
+    .tiles { grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); }
+  }
+</style>
+</head>
+<body>
+<form id="login" autocomplete="on">
+  <h2 style="margin:0">Kirjaudu Home Assistantiin</h2>
+  <input id="user" name="username" autocapitalize="none" autocorrect="off" placeholder="Käyttäjätunnus">
+  <input id="pass" name="password" type="password" placeholder="Salasana">
+  <button>Kirjaudu</button>
+  <div id="lerr"></div>
+</form>
+<header id="top" style="display:none">
+  <div><div id="clock">--:--</div><div><span id="date"></span><span id="rel">ⓘ</span></div></div>
+  <div id="info"></div>
+  <div id="tabs"></div>
+</header>
+<div id="pager"><main id="main"></main></div>
+<div id="detail"><div class="dbox"></div></div>
+<div id="sheet"><div class="box"></div></div>
+<div id="bar">Yhteys katkennut – yhdistetään…</div>
+<script>
+'use strict';
+var BASE = location.origin, CLIENT_ID = BASE + '/', REDIRECT = BASE + location.pathname;
+var KEY = 'panel-auth', FLOOR_KEY = 'panel-floor', LABEL = 'paneeli';
+var WEATHER = { 'clear-night':'Selkeää', cloudy:'Pilvistä', fog:'Sumua', hail:'Raekuuroja', lightning:'Ukkosta', 'lightning-rainy':'Ukkoskuuroja',
+  partlycloudy:'Puolipilvistä', pouring:'Rankkasadetta', rainy:'Sadetta', snowy:'Lumisadetta', 'snowy-rainy':'Räntää', sunny:'Aurinkoista', windy:'Tuulista', exceptional:'Poikkeuksellinen' };
+var $ = function (id) { return document.getElementById(id); };
+
+// ---------- usage telemetry and self-update (bounded-home-agents notes in the private home repo) ----------
+// Events queue in memory and go to HA every 30 min through script.paneeli_telemetria (non-admin users may call it),
+// which fires the paneeli_telemetria event into the recorder. Never blocks the UI; a failed send is retried later.
+var VERSION = 'dev', CH = /panel-next/.test(location.pathname) ? 'next' : 'live', PANEL = '', TQ_KEY = 'panel-tq';
+var tq = [], lastTouch = 0, newVersion = null, ticks = 0;
+try { tq = JSON.parse(localStorage.getItem(TQ_KEY)) || []; localStorage.removeItem(TQ_KEY); } catch (e) {}
+function track() {
+  if (tq.length < 500) tq.push([Math.round(Date.now() / 1000)].concat([].slice.call(arguments)));
+}
+function saveTq() { try { if (tq.length) localStorage.setItem(TQ_KEY, JSON.stringify(tq)); } catch (e) {} }
+function flush() {
+  if (!tq.length || !ws || ws.readyState !== 1) return;
+  var batch = tq; tq = [];
+  send({ type:'call_service', domain:'script', service:'paneeli_telemetria',
+    service_data:{ d:JSON.stringify({ v:VERSION, ch:CH, p:PANEL, e:batch }) } })
+    .catch(function () { tq = batch.concat(tq).slice(0, 500); });
+}
+window.onerror = function (msg, src, line) { track('err', String(msg).slice(0, 200), line || 0); };
+window.addEventListener('unhandledrejection', function (ev) { track('err', String(ev.reason && ev.reason.message || ev.reason).slice(0, 200), 0); });
+window.addEventListener('pagehide', saveTq);
+document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, { passive:true, capture:true });
+// a new deploy is picked up within 10 min, but the reload waits for a quiet moment: no open sheet, no touch for 2 min
+setInterval(function () {
+  ticks++;
+  if (ticks % 30 === 0) flush();
+  if (VERSION === 'dev') return;
+  if (ticks % 10 === 0) fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (j) { if (j.v && j.v !== VERSION) newVersion = j.v; }).catch(function () {});
+  if (newVersion && !closeDetail && Date.now() - lastTouch > 120000) {
+    track('upd', VERSION, newVersion); saveTq();
+    location.replace(location.pathname + '?v=' + newVersion);
+  }
+}, 60000);
+
+// ---------- auth: HA's own login-flow JSON API; refresh token kept in this device's localStorage ----------
+function loadAuth() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function saveAuth(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+function postJSON(url, body) {
+  return fetch(BASE + url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })
+    .then(function (r) { return r.json(); });
+}
+function tokenRequest(params) {
+  params.client_id = CLIENT_ID;
+  return fetch(BASE + '/auth/token', { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' },
+    body:new URLSearchParams(params).toString() }).then(function (r) {
+      if (!r.ok) throw new Error('token ' + r.status);
+      return r.json();
+    }).then(function (t) {
+      var a = loadAuth() || {};
+      a.access_token = t.access_token;
+      a.expires = Date.now() + (t.expires_in - 60) * 1000;
+      if (t.refresh_token) a.refresh_token = t.refresh_token;
+      saveAuth(a);
+      return a;
+    });
+}
+async function accessToken() {
+  var a = loadAuth();
+  if (!a || !a.access_token) throw new Error('nologin');
+  if (Date.now() < a.expires) return a.access_token;
+  if (!a.refresh_token) throw new Error('nologin');
+  try { return (await tokenRequest({ grant_type:'refresh_token', refresh_token:a.refresh_token })).access_token; }
+  catch (e) { if (/token 4/.test(e.message)) { localStorage.removeItem(KEY); throw new Error('nologin'); } throw e; }
+}
+$('login').onsubmit = async function (ev) {
+  ev.preventDefault();
+  $('lerr').textContent = '';
+  try {
+    var f = await postJSON('/auth/login_flow', { client_id:CLIENT_ID, handler:['homeassistant', null], redirect_uri:REDIRECT });
+    f = await postJSON('/auth/login_flow/' + f.flow_id, { client_id:CLIENT_ID, username:$('user').value.trim(), password:$('pass').value });
+    if (f.type === 'form' && f.step_id === 'mfa') f = await postJSON('/auth/login_flow/' + f.flow_id, { client_id:CLIENT_ID, code:prompt('Vahvistuskoodi') });
+    if (f.type !== 'create_entry') { $('lerr').textContent = 'Väärä tunnus tai salasana'; return; }
+    await tokenRequest({ grant_type:'authorization_code', code:f.result });
+    $('pass').value = '';
+    $('login').style.display = 'none';
+    connect();
+  } catch (e) { $('lerr').textContent = 'Virhe: ' + e.message; }
+};
+
+// ---------- websocket: request/response by id, state_changed events drive the UI ----------
+var ws = null, msgId = 0, pending = {}, S = {}, watchers = {}, built = false, retry = 1000, pongAt = 0;
+function send(msg) {
+  return new Promise(function (resolve, reject) {
+    msg.id = ++msgId;
+    pending[msg.id] = { resolve:resolve, reject:reject };
+    ws.send(JSON.stringify(msg));
+  });
+}
+function call(domain, service, data) {
+  track('svc', data && data.entity_id || '', domain + '.' + service, Object.keys(data || {}).filter(function (k) { return k !== 'entity_id'; }).join(','));
+  return send({ type:'call_service', domain:domain, service:service, service_data:data });
+}
+function watch(id, fn) {
+  var list = (watchers[id] = watchers[id] || []);
+  list.push(fn); fn(S[id]);
+  return function () { var i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); };
+}
+function setState(id, st) {
+  if (st) S[id] = st; else delete S[id];
+  (watchers[id] || []).forEach(function (fn) { fn(st); });
+}
+
+async function connect() {
+  if (ws && ws.readyState < 2) return;
+  var token;
+  try { token = await accessToken(); }
+  catch (e) {
+    if (e.message === 'nologin') { $('login').style.display = 'block'; return; }
+    return reconnectLater();
+  }
+  ws = new WebSocket(BASE.replace(/^http/, 'ws') + '/api/websocket');
+  ws.onmessage = function (ev) {
+    var m = JSON.parse(ev.data);
+    if (m.type === 'auth_required') ws.send(JSON.stringify({ type:'auth', access_token:token }));
+    else if (m.type === 'auth_invalid') { var a = loadAuth(); if (a) { a.expires = 0; saveAuth(a); } ws.close(); }
+    else if (m.type === 'auth_ok') onReady();
+    else if (m.type === 'event') { var d = m.event.data; setState(d.entity_id, d.new_state); }
+    else if (m.type === 'pong') pongAt = Date.now();
+    else if (pending[m.id]) {
+      var p = pending[m.id]; delete pending[m.id];
+      m.success ? p.resolve(m.result) : p.reject(new Error(m.error ? m.error.message : 'error'));
+    }
+  };
+  ws.onclose = function () {
+    Object.keys(pending).forEach(function (k) { pending[k].reject(new Error('closed')); });
+    pending = {};
+    track('rc');
+    $('bar').style.display = 'block';
+    reconnectLater();
+  };
+}
+function reconnectLater() { setTimeout(connect, retry); retry = Math.min(retry * 2, 30000); }
+
+async function onReady() {
+  retry = 1000; pongAt = Date.now();
+  $('bar').style.display = 'none';
+  var r = await Promise.all([
+    send({ type:'subscribe_events', event_type:'state_changed' }),
+    send({ type:'get_states' }),
+    built ? null : send({ type:'config/floor_registry/list' }),
+    built ? null : send({ type:'config/area_registry/list' }),
+    built ? null : send({ type:'config/entity_registry/list_for_display' }),
+    built ? null : send({ type:'config/device_registry/list' })
+  ]);
+  var fresh = {};
+  r[1].forEach(function (s) { fresh[s.entity_id] = s; });
+  if (!built) {
+    var t0 = performance.now();
+    S = fresh; build(r[2], r[3], r[4].entities, r[5]); built = true;
+    track('boot', Math.round(performance.now()), Math.round(performance.now() - t0), innerWidth + 'x' + innerHeight);
+    send({ type:'auth/current_user' }).then(function (u) { PANEL = u.name; }, function () {});
+  }
+  // after a reconnect, push every state we may have missed while offline
+  Object.keys(watchers).forEach(function (id) { setState(id, fresh[id]); });
+}
+// iOS freezes the page when the screen sleeps; the socket may be dead without a close event
+setInterval(function () {
+  if (!ws || ws.readyState !== 1) return;
+  if (Date.now() - pongAt > 45000) { ws.close(); return; }
+  send({ type:'ping' }).catch(function () {});
+}, 15000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { retry = 1000; connect(); } });
+
+// ---------- UI ----------
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function attr(st, k) { return st && st.attributes ? st.attributes[k] : undefined; }
+function name(st, area) {
+  var n = attr(st, 'friendly_name') || '';
+  if (area && n.toLowerCase().indexOf(area.toLowerCase() + ' ') === 0) n = n.slice(area.length + 1);
+  n = n.replace(/^[·:\-–\s]+/, '');
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function fmt(st, digits) {
+  if (!st || isNaN(parseFloat(st.state))) return null;
+  return parseFloat(st.state).toFixed(digits).replace('.', ',');
+}
+function busy(tile, promise) {
+  tile.classList.add('busy');
+  var done = function () { tile.classList.remove('busy'); };
+  promise.then(function () { setTimeout(done, 4000); }, function (e) { done(); alert('Ei onnistunut: ' + e.message); });
+}
+var LIVE = { unavailable:1, unknown:1 };
+
+// ---------- detail sheet: extra controls (dimmer, colour, position, speed, volume…) ----------
+// Opened by the ⋯ corner or a long press; its controls follow live state; closing drops their watcher.
+var LF = { SET_POSITION:4 }, FF = { SET_SPEED:1, OSCILLATE:2, PRESET:8 }, HF = { MODES:1 };
+var MX = { VOL_SET:4, MUTE:8, PREV:16, NEXT:32, SOURCE:2048, SOUND_MODE:65536 };
+function feat(st) { return attr(st, 'supported_features') || 0; }
+function hasDetail(id) {
+  var st = S[id], d = id.split('.')[0], f = feat(st);
+  if (d === 'light') return (attr(st, 'supported_color_modes') || []).some(function (m) { return m !== 'onoff'; });
+  if (d === 'cover') return (f & LF.SET_POSITION) !== 0;
+  if (d === 'fan') return (f & (FF.SET_SPEED | FF.PRESET | FF.OSCILLATE)) !== 0;
+  if (d === 'humidifier') return true;
+  if (d === 'media_player') return (f & (MX.VOL_SET | MX.MUTE | MX.PREV | MX.NEXT | MX.SOURCE | MX.SOUND_MODE)) !== 0;
+  return false;
+}
+function fail(e) { alert('Ei onnistunut: ' + e.message); }
+// slider: o = { min, max, step, cls, value(st) -> number|null, show(v) -> text, send(v) -> promise }. Sends on release only.
+function slider(label, o) {
+  var row = el('div', 'row'), rl = el('div', 'rl'), val = el('span'), inp = el('input'), dragging = false;
+  rl.appendChild(el('span', null, label)); rl.appendChild(val);
+  inp.type = 'range'; inp.min = o.min; inp.max = o.max; inp.step = o.step || 1;
+  if (o.cls) inp.className = o.cls;
+  inp.addEventListener('input', function () { dragging = true; val.textContent = o.show(+inp.value); });
+  inp.addEventListener('change', function () { dragging = false; o.send(+inp.value).catch(fail); });
+  row.appendChild(rl); row.appendChild(inp);
+  return { el:row, update:function (st) {
+    if (dragging) return;
+    var v = st ? o.value(st) : null;
+    inp.value = v == null ? o.min : v;
+    val.textContent = v == null ? '–' : o.show(v);
+  } };
+}
+// choice: few options -> buttons, many -> native picker (iOS wheel). o = { options(st), value(st), send(v), label(v) }
+function choice(label, o, st0) {
+  var row = el('div', 'row'), opts = o.options(st0) || [];
+  row.appendChild(el('div', 'rl', label));
+  var name = o.label || function (v) { return v; };
+  if (opts.length <= 4) {
+    var box = el('div', 'btns'), btns = opts.map(function (v) {
+      var b = el('div', null, name(v));
+      b.onclick = function () { o.send(v).catch(fail); };
+      box.appendChild(b); return b;
+    });
+    row.appendChild(box);
+    return { el:row, update:function (st) { var cur = st ? o.value(st) : null; btns.forEach(function (b, i) { b.className = opts[i] === cur ? 'sel' : ''; }); } };
+  }
+  var sel = el('select'), ph = el('option', null, '–');
+  ph.value = ''; ph.disabled = true; sel.appendChild(ph);   // shown while the device reports no current value
+  opts.forEach(function (v) { var op = el('option', null, name(v)); op.value = v; sel.appendChild(op); });
+  sel.onchange = function () { o.send(sel.value).catch(fail); };
+  row.appendChild(sel);
+  return { el:row, update:function (st) { var cur = st ? o.value(st) : null; if (document.activeElement !== sel) sel.value = cur == null ? '' : cur; } };
+}
+// buttons: [[label, fn(st), active(st)?], ...]
+function buttons(list) {
+  var row = el('div', 'row'), box = el('div', 'btns'), cur = null;
+  var bs = list.map(function (b) { var n = el('div', null, b[0]); n.onclick = function () { b[1](cur).catch(fail); }; box.appendChild(n); return n; });
+  row.appendChild(box);
+  return { el:row, update:function (st) { cur = st; bs.forEach(function (n, i) { n.className = list[i][2] && st && list[i][2](st) ? 'sel' : ''; }); } };
+}
+
+function detailControls(id, st) {
+  var d = id.split('.')[0], f = feat(st), c = [];
+  var svc = function (dom, s, data) { data = data || {}; data.entity_id = id; return call(dom, s, data); };
+  var isOn = function (x) { return x.state === 'on'; };
+  if (d === 'light') {
+    var modes = attr(st, 'supported_color_modes') || [];
+    var has = function (m) { return modes.indexOf(m) >= 0; };
+    var color = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'].some(has);
+    c.push(buttons([['Päälle', function () { return svc('light', 'turn_on'); }, isOn], ['Pois', function () { return svc('light', 'turn_off'); }, function (x) { return x.state === 'off'; }]]));
+    c.push(slider('Kirkkaus', { min:1, max:100, show:function (v) { return v + ' %'; },
+      value:function (x) { var b = attr(x, 'brightness'); return x.state === 'on' && b != null ? Math.max(1, Math.round(b / 2.55)) : null; },
+      send:function (v) { return svc('light', 'turn_on', { brightness_pct:v }); } }));
+    if (has('color_temp')) c.push(slider('Värilämpötila', { cls:'ct', min:attr(st, 'min_color_temp_kelvin') || 2000, max:attr(st, 'max_color_temp_kelvin') || 6500, step:50,
+      show:function (v) { return v + ' K'; }, value:function (x) { return attr(x, 'color_mode') === 'color_temp' ? attr(x, 'color_temp_kelvin') : null; },
+      send:function (v) { return svc('light', 'turn_on', { color_temp_kelvin:v }); } }));
+    if (color) {
+      var hs = function (x) { return attr(x, 'color_mode') !== 'color_temp' && x.state === 'on' ? attr(x, 'hs_color') : null; };
+      var hue = slider('Sävy', { cls:'hue', min:0, max:359, show:function (v) { return v + '°'; },
+        value:function (x) { var h = hs(x); return h ? Math.round(h[0]) : null; },
+        send:function (v) { var h = hs(S[id]); return svc('light', 'turn_on', { hs_color:[v, h ? h[1] : 100] }); } });
+      var sat = slider('Värikylläisyys', { min:0, max:100, show:function (v) { return v + ' %'; },
+        value:function (x) { var h = hs(x); return h ? Math.round(h[1]) : null; },
+        send:function (v) { var h = hs(S[id]); return svc('light', 'turn_on', { hs_color:[h ? h[0] : 30, v] }); } });
+      c.push(hue, sat);
+    }
+    var fx = attr(st, 'effect_list');
+    if (fx && fx.length > 1) c.push(choice('Efekti', { options:function () { return fx; }, value:function (x) { return attr(x, 'effect') || 'off'; },
+      send:function (v) { return svc('light', 'turn_on', { effect:v }); }, label:function (v) { return v === 'off' ? 'Ei' : v; } }, st));
+  } else if (d === 'cover') {
+    c.push(buttons([['Avaa', function () { return svc('cover', 'open_cover'); }], ['Pysäytä', function () { return svc('cover', 'stop_cover'); }], ['Sulje', function () { return svc('cover', 'close_cover'); }]]));
+    c.push(slider('Asento (0 = kiinni)', { min:0, max:100, show:function (v) { return v + ' %'; }, value:function (x) { var p = attr(x, 'current_position'); return p == null ? null : p; },
+      send:function (v) { return svc('cover', 'set_cover_position', { position:v }); } }));
+  } else if (d === 'fan') {
+    c.push(buttons([['Päälle', function () { return svc('fan', 'turn_on'); }, isOn], ['Pois', function () { return svc('fan', 'turn_off'); }, function (x) { return x.state === 'off'; }]]));
+    if (f & FF.SET_SPEED) c.push(slider('Nopeus', { min:0, max:100, step:attr(st, 'percentage_step') || 1, show:function (v) { return Math.round(v) + ' %'; },
+      value:function (x) { var p = attr(x, 'percentage'); return p == null ? null : p; }, send:function (v) { return svc('fan', 'set_percentage', { percentage:Math.round(v) }); } }));
+    if (f & FF.PRESET) c.push(choice('Tila', { options:function (x) { return attr(x, 'preset_modes'); }, value:function (x) { return attr(x, 'preset_mode'); },
+      send:function (v) { return svc('fan', 'set_preset_mode', { preset_mode:v }); } }, st));
+    if (f & FF.OSCILLATE) c.push(buttons([['Kääntyily', function (x) { return svc('fan', 'oscillate', { oscillating:!attr(x, 'oscillating') }); }, function (x) { return attr(x, 'oscillating'); }]]));
+  } else if (d === 'humidifier') {
+    c.push(buttons([['Päälle', function () { return svc('humidifier', 'turn_on'); }, isOn], ['Pois', function () { return svc('humidifier', 'turn_off'); }, function (x) { return x.state === 'off'; }]]));
+    c.push(slider('Tavoitekosteus', { min:attr(st, 'min_humidity') || 0, max:attr(st, 'max_humidity') || 100, show:function (v) { return v + ' %'; },
+      value:function (x) { var h = attr(x, 'humidity'); return h == null ? null : h; }, send:function (v) { return svc('humidifier', 'set_humidity', { humidity:v }); } }));
+    if (f & HF.MODES) c.push(choice('Tila', { options:function (x) { return attr(x, 'available_modes'); }, value:function (x) { return attr(x, 'mode'); },
+      send:function (v) { return svc('humidifier', 'set_mode', { mode:v }); } }, st));
+  } else if (d === 'media_player') {
+    var tr = [];
+    // U+FE0E forces the plain text glyph; without it iOS 12 draws these as colour emoji
+    if (f & MX.PREV) tr.push(['⏮\uFE0E', function () { return svc('media_player', 'media_previous_track'); }]);
+    tr.push(['⏯\uFE0E', function () { return svc('media_player', 'media_play_pause'); }, function (x) { return x.state === 'playing'; }]);
+    if (f & MX.NEXT) tr.push(['⏭\uFE0E', function () { return svc('media_player', 'media_next_track'); }]);
+    if (f & MX.MUTE) tr.push(['Mykistä', function (x) { return svc('media_player', 'volume_mute', { is_volume_muted:!attr(x, 'is_volume_muted') }); }, function (x) { return attr(x, 'is_volume_muted'); }]);
+    c.push(buttons(tr));
+    if (f & MX.VOL_SET) c.push(slider('Äänenvoimakkuus', { min:0, max:100, show:function (v) { return v + ' %'; },
+      value:function (x) { var v = attr(x, 'volume_level'); return v == null ? null : Math.round(v * 100); },
+      send:function (v) { return svc('media_player', 'volume_set', { volume_level:v / 100 }); } }));
+    if ((f & MX.SOURCE) && attr(st, 'source_list')) c.push(choice('Lähde', { options:function (x) { return attr(x, 'source_list'); }, value:function (x) { return attr(x, 'source'); },
+      send:function (v) { return svc('media_player', 'select_source', { source:v }); } }, st));
+    if ((f & MX.SOUND_MODE) && attr(st, 'sound_mode_list')) c.push(choice('Äänitila', { options:function (x) { return attr(x, 'sound_mode_list'); }, value:function (x) { return attr(x, 'sound_mode'); },
+      send:function (v) { return svc('media_player', 'select_sound_mode', { sound_mode:v }); } }, st));
+  }
+  return c;
+}
+var closeDetail = null;
+function openDetail(id, area, how) {
+  track('sheet', id, how);
+  var box = document.querySelector('#detail .dbox'), st = S[id];
+  if (!st) return;
+  box.innerHTML = '';
+  var head = el('div', 'dhead'), h = el('h3', null, name(st, area)), x = el('div', 'x', '×');
+  head.appendChild(h); head.appendChild(x); box.appendChild(head);
+  var controls = detailControls(id, st);
+  controls.forEach(function (c) { box.appendChild(c.el); });
+  var stop = watch(id, function (s) { controls.forEach(function (c) { c.update(s); }); });
+  closeDetail = function () { stop(); closeDetail = null; $('detail').style.display = 'none'; };
+  x.onclick = closeDetail;
+  $('detail').style.display = 'block';
+}
+$('detail').onclick = function (ev) { if (ev.target === $('detail') && closeDetail) closeDetail(); };
+// adds the ⋯ corner and a long press (500 ms) that open the detail sheet; tile click handlers call longPressed(t) first
+function withDetail(t, id, area) {
+  if (!hasDetail(id)) return;
+  var more = el('div', 'more', '⋯'), timer = null;
+  t.classList.add('hasmore');
+  t.appendChild(more);
+  more.onclick = function (ev) { ev.stopPropagation(); openDetail(id, area, 'dots'); };
+  t.addEventListener('touchstart', function () { t._lp = false; timer = setTimeout(function () { t._lp = true; openDetail(id, area, 'lp'); }, 500); }, { passive:true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(function (e) { t.addEventListener(e, function () { clearTimeout(timer); }, { passive:true }); });
+}
+function longPressed(t) { if (t._lp) { t._lp = false; return true; } return false; }
+
+function toggleTile(id, area, label) {
+  var t = el('div', 't'), n = el('div', 'n'), s = el('div', 's');
+  t.appendChild(n); t.appendChild(s);
+  watch(id, function (st) {
+    n.textContent = name(st, area);
+    var on = st && st.state === 'on';
+    t.className = 't' + (on ? ' on' : '') + (!st || LIVE[st.state] ? ' na' : '') + (t._more ? ' hasmore' : '');
+    var b = attr(st, 'brightness');
+    s.textContent = !st ? '' : LIVE[st.state] ? 'Ei yhteyttä' : on ? (b ? Math.round(b / 2.55) + ' %' : 'Päällä') : 'Pois';
+    t.classList.remove('busy');
+  });
+  t.onclick = function () { if (!longPressed(t)) busy(t, call('homeassistant', 'toggle', { entity_id:id })); };
+  withDetail(t, id, area); t._more = hasDetail(id);
+  return t;
+}
+function coverTile(id, area) {
+  var t = el('div', 't'), n = el('div', 'n'), s = el('div', 's'), row = el('div', 'cov');
+  [['▲', 'open_cover'], ['■', 'stop_cover'], ['▼', 'close_cover']].forEach(function (b) {
+    var btn = el('div', null, b[0]);
+    btn.onclick = function () { if (!longPressed(t)) busy(t, call('cover', b[1], { entity_id:id })); };
+    row.appendChild(btn);
+  });
+  t.appendChild(n); t.appendChild(s); t.appendChild(row);
+  var FI = { open:'Auki', closed:'Kiinni', opening:'Avautuu', closing:'Sulkeutuu' };
+  watch(id, function (st) {
+    n.textContent = name(st, area);
+    var pos = attr(st, 'current_position');
+    s.textContent = !st ? '' : (FI[st.state] || 'Ei yhteyttä') + (pos != null && st.state === 'open' ? ' ' + pos + ' %' : '');
+    t.className = 't' + (!st || LIVE[st.state] ? ' na' : '') + (t._more ? ' hasmore' : '');
+  });
+  withDetail(t, id, area); t._more = hasDetail(id);
+  return t;
+}
+function lockTile(id, area) {
+  var t = el('div', 't'), n = el('div', 'n'), s = el('div', 's');
+  t.appendChild(n); t.appendChild(s);
+  var FI = { locked:'Lukossa', unlocked:'Auki', locking:'Lukitaan…', unlocking:'Avataan…', jammed:'Jumissa', open:'Auki' };
+  watch(id, function (st) {
+    n.textContent = name(st, area);
+    s.textContent = st ? (FI[st.state] || 'Ei yhteyttä') : '';
+    t.className = 't' + (st && st.state !== 'locked' && !LIVE[st.state] ? ' bad' : '') + (!st || LIVE[st.state] ? ' na' : '');
+  });
+  t.onclick = function () {
+    var st = S[id];
+    if (st && st.state === 'locked') { if (confirm('Avataanko ' + name(st, area) + '?')) busy(t, call('lock', 'unlock', { entity_id:id })); }
+    else busy(t, call('lock', 'lock', { entity_id:id }));
+  };
+  return t;
+}
+
+// small modal list of actions: sheet('Title', [['Label', fn], ...])
+function sheet(title, actions) {
+  var box = document.querySelector('#sheet .box');
+  box.innerHTML = '';
+  box.appendChild(el('h3', null, title));
+  actions.concat([['Peruuta', null]]).forEach(function (a) {
+    var b = el('div', null, a[0]);
+    b.onclick = function (ev) { ev.stopPropagation(); $('sheet').style.display = 'none'; if (a[1]) a[1](); };
+    box.appendChild(b);
+  });
+  $('sheet').style.display = 'block';
+}
+$('sheet').onclick = function () { $('sheet').style.display = 'none'; };
+
+var AL = { disarmed:'Pois päältä', armed_home:'Kotona-tila', armed_away:'Päällä', armed_night:'Yötila', arming:'Virittyy…', pending:'Odottaa…', triggered:'HÄLYTYS' };
+function alarmActions(id) {
+  var st = S[id];
+  if (!st) return;
+  var code = attr(st, 'code_format') ? prompt('Koodi') : undefined;   // Alarmo here has no code; ask only if one is set
+  var svc = function (s) { return function () { var d = { entity_id:id }; if (code) d.code = code; call('alarm_control_panel', s, d).catch(function (e) { alert('Ei onnistunut: ' + e.message); }); }; };
+  if (st.state !== 'disarmed') return sheet('Hälytin: ' + (AL[st.state] || st.state), [['Pois päältä', svc('alarm_disarm')]]);
+  var f = attr(st, 'supported_features') || 0, acts = [];
+  if (f & 2) acts.push(['Päälle (kaikki poissa)', svc('alarm_arm_away')]);
+  if (f & 1) acts.push(['Kotona-tila', svc('alarm_arm_home')]);
+  if (f & 4) acts.push(['Yötila', svc('alarm_arm_night')]);
+  sheet('Hälytin pois päältä', acts);
+}
+function alarmTile(id) {
+  var t = el('div', 't'), n = el('div', 'n', 'Hälytin'), s = el('div', 's');
+  t.appendChild(n); t.appendChild(s);
+  watch(id, function (st) {
+    s.textContent = st ? AL[st.state] || st.state : '';
+    t.className = 't' + (st && st.state === 'triggered' ? ' bad' : st && st.state !== 'disarmed' ? ' on' : '');
+  });
+  t.onclick = function () { alarmActions(id); };
+  return t;
+}
+
+// media: play/pause, volume -/+, power when supported. Players without play/pause (camera speakers) are skipped by the caller.
+var MF = { PAUSE:1, VOL_SET:4, ON:128, OFF:256, VOL_STEP:1024, PLAY:16384 };
+// camera speakers only announce (no play/pause, power or source), so they are left out; an AV receiver has power + source
+function isPlayer(id) { var f = attr(S[id], 'supported_features') || 0; return (f & (MF.PAUSE | MF.PLAY | MF.ON | 2048)) !== 0; }
+function mediaTile(id, area) {
+  var t = el('div', 't wide'), n = el('div', 'n'), s = el('div', 's'), row = el('div', 'cov');
+  var FI = { playing:'Soi', paused:'Tauolla', idle:'Hiljaa', off:'Pois', on:'Päällä', buffering:'Ladataan…', standby:'Valmiustila' };
+  var btn = function (label, fn) { var b = el('div', null, label); b.onclick = function (ev) { ev.stopPropagation(); if (!longPressed(t)) busy(t, fn()); }; row.appendChild(b); };
+  var f = attr(S[id], 'supported_features') || 0;
+  if (f & (MF.ON | MF.OFF)) btn('⏻', function () { return call('media_player', 'toggle', { entity_id:id }); });
+  btn('⏯\uFE0E', function () { return call('media_player', 'media_play_pause', { entity_id:id }); });   // U+FE0E: plain glyph, not iOS colour emoji
+  if (f & (MF.VOL_SET | MF.VOL_STEP)) {
+    btn('−', function () { return call('media_player', 'volume_down', { entity_id:id }); });
+    btn('+', function () { return call('media_player', 'volume_up', { entity_id:id }); });
+  }
+  t.appendChild(n); t.appendChild(s); t.appendChild(row);
+  watch(id, function (st) {
+    n.textContent = name(st, area);
+    var v = attr(st, 'volume_level'), title = attr(st, 'media_title'), artist = attr(st, 'media_artist');
+    s.textContent = !st ? '' : LIVE[st.state] ? 'Ei yhteyttä' :
+      (FI[st.state] || st.state) + (title && st.state !== 'off' ? ' · ' + (artist ? artist + ' – ' : '') + title : '') + (v != null && st.state !== 'off' ? ' · ' + Math.round(v * 100) + ' %' : '');
+    t.className = 't wide' + (st && st.state === 'playing' ? ' on' : '') + (!st || LIVE[st.state] ? ' na' : '') + (t._more ? ' hasmore' : '');
+  });
+  withDetail(t, id, area); t._more = hasDetail(id);
+  return t;
+}
+
+// camera snapshot via camera_proxy (token from the camera's own rotating access_token), refreshed only while on screen
+var cams = [];
+function camTile(id, area) {
+  var t = el('div', 't wide cam'), img = el('img'), n = el('div', 'n');
+  t.appendChild(img); t.appendChild(n);
+  watch(id, function (st) { n.textContent = name(st, area); });
+  var load = function () {
+    var tok = attr(S[id], 'access_token');
+    if (tok) img.src = BASE + '/api/camera_proxy/' + id + '?token=' + tok + '&width=640&t=' + Date.now();
+  };
+  cams.push({ tile:t, load:load });
+  return t;
+}
+function refreshCams() { cams.forEach(function (c) { if (!document.hidden && c.tile.offsetParent !== null) c.load(); }); }
+setInterval(refreshCams, 10000);
+
+function build(floors, areas, ents, devices) {
+  var devArea = {};
+  devices.forEach(function (d) { devArea[d.id] = d.area_id; });
+  var byArea = {}, labelled = {}, house = [];
+  ents.forEach(function (e) {
+    if (e.hb || e.ec) return;                 // hidden, or config/diagnostic entity
+    var a = e.ai || devArea[e.di];
+    if (e.lb && e.lb.indexOf(LABEL) >= 0) { labelled[e.ei] = true; if (!a) house.push(e.ei); }
+    if (a) (byArea[a] = byArea[a] || []).push(e.ei);
+  });
+  var dc = function (id) { return attr(S[id], 'device_class'); };
+  var dom = function (id) { return id.split('.')[0]; };
+
+  // header: clock, weather + outdoor temperature (first temperature sensor in an area without a floor), people, alarm
+  var outdoor = null, weather = null, alarm = null, persons = [];
+  Object.keys(S).forEach(function (id) {
+    if (dom(id) === 'weather' && !weather) weather = id;
+    if (dom(id) === 'person') persons.push(id);
+  });
+  // the house alarm is the one not tied to an area (Alarmo), not the router's per-site alarm manager
+  ents.forEach(function (e) { if (!alarm && dom(e.ei) === 'alarm_control_panel' && !e.hb && !e.ai && !devArea[e.di]) alarm = e.ei; });
+  areas.forEach(function (a) {
+    if (a.floor_id || outdoor) return;
+    (byArea[a.area_id] || []).forEach(function (id) { if (!outdoor && dom(id) === 'sensor' && dc(id) === 'temperature') outdoor = id; });
+  });
+  var info = $('info');
+  var spans = {};
+  ['w', 'p', 'a'].forEach(function (k) { spans[k] = el('span'); info.appendChild(spans[k]); });
+  var drawWeather = function () {
+    var o = fmt(S[outdoor], 1), w = S[weather];
+    spans.w.textContent = (o != null ? 'Ulkona ' + o + ' °C' : '') + (w ? '  ' + (WEATHER[w.state] || w.state) : '');
+  };
+  if (outdoor) watch(outdoor, drawWeather);
+  if (weather) watch(weather, drawWeather);
+  var drawPeople = function () {
+    var home = persons.filter(function (p) { return S[p] && S[p].state === 'home'; }).map(function (p) { return name(S[p]); });
+    spans.p.textContent = home.length ? 'Kotona: ' + home.join(', ') : 'Kukaan ei kotona';
+  };
+  persons.forEach(function (p) { watch(p, drawPeople); });
+  if (alarm) {
+    watch(alarm, function (st) {
+      spans.a.textContent = st ? 'Hälytin: ' + (AL[st.state] || st.state) : '';
+      spans.a.className = 'tap' + (st && st.state === 'triggered' ? ' alert' : '');
+    });
+    spans.a.onclick = function () { alarmActions(alarm); };
+  }
+
+  // one tab per floor; each floor is a grid of area cards
+  var main = $('main'), tabs = $('tabs'), pages = {};
+  var current = null, order = [];
+  // masonry: each card, in area order, goes to the currently shortest column (CSS columns would re-balance instead)
+  var layout = function () {
+    if (!current) return;
+    var n = Math.max(1, Math.floor((main.clientWidth - 26) / 314));
+    main.innerHTML = '';
+    main.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
+    var cols = [];
+    for (var i = 0; i < n; i++) cols.push(main.appendChild(el('div')));
+    pages[current].cards.forEach(function (c) {
+      var shortest = cols.reduce(function (a, b) { return b.offsetHeight < a.offsetHeight ? b : a; });
+      shortest.appendChild(c);
+    });
+  };
+  var lastW = 0;
+  window.addEventListener('resize', function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; track('rot', innerWidth + 'x' + innerHeight); layout(); } });
+  var sel = function (fid) {
+    current = fid;
+    Object.keys(pages).forEach(function (k) { pages[k].tab.className = 'tab' + (k === fid ? ' sel' : ''); });
+    layout();
+    try { localStorage.setItem(FLOOR_KEY, fid); } catch (e) {}
+    setTimeout(refreshCams, 0);
+  };
+  // page change like a phone home screen: the old page (a frozen copy) slides out and fades while the new one
+  // slides in from the swipe side. Only transform + opacity animate (GPU on Safari 12); taps animate the same way.
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE = 'transform 300ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease-out';
+  var paging = null;   // the running page change: {ghost, timer}
+  var settle = function () {   // end a page change now (a new tap or swipe must never be ignored)
+    if (!paging) return;
+    clearTimeout(paging.timer);
+    if (paging.ghost.parentNode) paging.ghost.parentNode.removeChild(paging.ghost);
+    main.style.transition = main.style.transform = main.style.opacity = '';
+    paging = null;
+  };
+  var go = function (fid, dir, fromX) {
+    settle();
+    if (fid === current) return;
+    track('tab', fid);
+    if (REDUCED || !current) { sel(fid); return; }
+    if (!dir) dir = order.indexOf(fid) > order.indexOf(current) ? 1 : -1;   // 1 = new page comes from the right
+    var r = main.getBoundingClientRect(), w = r.width, ghost = main.cloneNode(true);
+    ghost.removeAttribute('id');
+    Array.prototype.forEach.call(ghost.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+    ghost.style.cssText = 'position:fixed;margin:0;pointer-events:none;z-index:5;top:' + r.top + 'px;left:' + r.left + 'px;width:' + w + 'px;' +
+      'grid-template-columns:' + main.style.gridTemplateColumns + ';transform:translate3d(' + (fromX || 0) + 'px,0,0);opacity:' + (main.style.opacity || 1);
+    document.body.appendChild(ghost);
+    main.style.transition = 'none';
+    sel(fid);
+    main.style.transform = 'translate3d(' + (dir * w * 0.35) + 'px,0,0)'; main.style.opacity = '0';
+    main.offsetWidth;   // commit the start position before the transition
+    ghost.style.transition = main.style.transition = EASE;
+    main.style.transform = 'translate3d(0,0,0)'; main.style.opacity = '1';
+    ghost.style.transform = 'translate3d(' + (-dir * w * 0.45) + 'px,0,0)'; ghost.style.opacity = '0';
+    paging = { ghost:ghost, timer:setTimeout(settle, 330) };
+  };
+  floors.sort(function (a, b) { return (b.level || 0) - (a.level || 0); }).forEach(function (f) {
+    var tab = el('div', 'tab', f.name);
+    tab.onclick = function () { go(f.floor_id); };
+    tabs.appendChild(tab);
+    pages[f.floor_id] = { tab:tab, cards:[] };
+    order.push(f.floor_id);
+  });
+  // "Talo" tab: alarm + labelled entities with no area (house modes), then the areas that have no floor (yard, doors)
+  var talo = el('div', 'tab', 'Talo');
+  talo.onclick = function () { go('_talo'); };
+  tabs.appendChild(talo);
+  pages._talo = { tab:talo, cards:[] };
+  order.push('_talo');
+  if (alarm || house.length) {
+    var hc = el('div', 'card'), ht = el('div', 'tiles');
+    hc.appendChild(el('h2', null, 'Talo'));
+    hc.appendChild(el('div', 'clim'));
+    if (alarm) ht.appendChild(alarmTile(alarm));
+    house.forEach(function (id) { ht.appendChild(toggleTile(id, 'Talo')); });
+    hc.appendChild(ht); pages._talo.cards.push(hc);
+  }
+  areas.forEach(function (a) {
+    var page = pages[a.floor_id || '_talo'];
+    if (!page) return;
+    var ids = byArea[a.area_id] || [];
+    var pick = function (d, c) { return ids.filter(function (id) { return dom(id) === d && (!c || dc(id) === c); }); };
+    var lights = pick('light').concat(pick('switch').filter(function (id) { return dc(id) === 'outlet'; }), pick('fan'), pick('humidifier'));
+    // switches/booleans/scripts only when labelled `paneeli`: most switches here are device settings (loudness, overlays…)
+    ['switch', 'input_boolean', 'script'].forEach(function (d) { pick(d).forEach(function (id) { if (labelled[id] && lights.indexOf(id) < 0) lights.push(id); }); });
+    var covers = pick('cover'), locks = pick('lock'), media = pick('media_player').filter(isPlayer), cameras = pick('camera');
+    var temp = pick('sensor', 'temperature')[0], hum = pick('sensor', 'humidity')[0], co2 = pick('sensor', 'carbon_dioxide')[0];
+    var occ = pick('binary_sensor', 'occupancy')[0];
+    var doors = pick('binary_sensor', 'door').concat(pick('binary_sensor', 'window'));
+    if (!lights.length && !covers.length && !locks.length && !media.length && !cameras.length && !temp) return;
+
+    var card = el('div', 'card'), h = el('h2', null, a.name), dot = el('span', 'occ');
+    h.appendChild(dot); card.appendChild(h);
+    if (occ) watch(occ, function (st) { dot.className = 'occ' + (st && st.state === 'on' ? ' on' : ''); });
+    var clim = el('div', 'clim'), ct = el('span'), ch = el('span'), cc = el('span'), cd = el('span', 'alert');
+    [ct, ch, cc, cd].forEach(function (s) { clim.appendChild(s); });
+    card.appendChild(clim);
+    if (temp) watch(temp, function (st) { var v = fmt(st, 1); ct.textContent = v != null ? v + ' °C' : ''; });
+    if (hum) watch(hum, function (st) { var v = fmt(st, 0); ch.textContent = v != null ? v + ' %' : ''; });
+    if (co2) watch(co2, function (st) { var v = fmt(st, 0); cc.textContent = v != null ? v + ' ppm' : ''; cc.className = v > 1200 ? 'alert' : ''; });
+    var drawDoors = function () {
+      var open = doors.filter(function (id) { return S[id] && S[id].state === 'on'; }).map(function (id) { return name(S[id], a.name); });
+      cd.textContent = open.length ? 'Auki: ' + open.join(', ') : '';
+    };
+    doors.forEach(function (id) { watch(id, drawDoors); });
+
+    var tiles = el('div', 'tiles');
+    lights.forEach(function (id) { tiles.appendChild(toggleTile(id, a.name)); });
+    covers.forEach(function (id) { tiles.appendChild(coverTile(id, a.name)); });
+    locks.forEach(function (id) { tiles.appendChild(lockTile(id, a.name)); });
+    media.forEach(function (id) { tiles.appendChild(mediaTile(id, a.name)); });
+    cameras.forEach(function (id) { tiles.appendChild(camTile(id, a.name)); });
+    if (tiles.children.length) card.appendChild(tiles);
+    page.cards.push(card);
+  });
+  // swipe left/right cycles the floor tabs, wrapping at both ends. The page follows the finger once the gesture is
+  // clearly sideways (decided after 10 px); vertical gestures are left to the browser, so scrolling never changes the tab.
+  // A release past 25 % of the width, or a quick flick, changes the page; otherwise it springs back.
+  var tp = null;
+  var modal = function () { return $('detail').style.display === 'block' || $('sheet').style.display === 'block'; };
+  var skip = function (t) { return t && t.closest && t.closest('input[type=range],select,#detail,#sheet'); };
+  var drag = function (dx) {
+    main.style.transform = 'translate3d(' + dx + 'px,0,0)';
+    main.style.opacity = String(1 - Math.min(0.6, Math.abs(dx) / main.clientWidth));
+  };
+  document.addEventListener('touchstart', function (ev) {
+    if (ev.touches.length === 1) settle();
+    tp = ev.touches.length === 1 && !modal() && !skip(ev.target)
+      ? { x:ev.touches[0].clientX, y:ev.touches[0].clientY, ms:Date.now(), axis:null, dx:0 } : null;
+  }, { passive:true });
+  document.addEventListener('touchmove', function (ev) {
+    var g = tp;
+    if (!g || ev.touches.length !== 1) return;
+    if (modal()) { tp = null; main.style.transform = main.style.opacity = ''; return; }   // a long press opened a sheet
+    var dx = ev.touches[0].clientX - g.x, dy = ev.touches[0].clientY - g.y;
+    if (!g.axis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      if (g.axis === 'x') main.style.transition = 'none';
+    }
+    if (g.axis !== 'x') return;
+    if (ev.cancelable) ev.preventDefault();   // the page moves sideways, so the browser must not scroll as well
+    g.dx = dx;
+    drag(dx);
+  }, { passive:false });
+  var release = function () {
+    var g = tp; tp = null;
+    if (!g || g.axis !== 'x') return;
+    var dx = g.dx, w = main.clientWidth, flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - g.ms) > 0.5;
+    var i = order.indexOf(current);
+    if (i >= 0 && !modal() && (Math.abs(dx) > w * 0.25 || flick)) {
+      var dir = dx < 0 ? 1 : -1;
+      go(order[(i + (dir > 0 ? 1 : order.length - 1)) % order.length], dir, dx);
+      return;
+    }
+    main.style.transition = EASE; main.style.transform = 'translate3d(0,0,0)'; main.style.opacity = '1';   // spring back
+    setTimeout(function () { if (!tp && !paging) main.style.transition = main.style.transform = main.style.opacity = ''; }, 330);
+  };
+  document.addEventListener('touchend', release, { passive:true });
+  document.addEventListener('touchcancel', function () { if (tp) tp.dx = 0; release(); }, { passive:true });
+
+  var saved = null;
+  try { saved = localStorage.getItem(FLOOR_KEY); } catch (e) {}
+  sel(pages[saved] ? saved : floors[0].floor_id);
+  $('top').style.display = '';
+}
+
+// clock; tap it to reload the page (picks up a new deploy in full-screen mode, which has no reload button)
+function tick() {
+  var d = new Date();
+  $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  $('date').textContent = d.toLocaleDateString('fi-FI', { weekday:'long', day:'numeric', month:'long' });
+}
+setInterval(tick, 5000); tick();
+// release notes (newest first) behind ⓘ; muutokset.json is fetched only when opened
+$('rel').onclick = function () {
+  track('notes');
+  var box = document.querySelector('#detail .dbox'), head = el('div', 'dhead'), x = el('div', 'x', '×');
+  box.innerHTML = '';
+  head.appendChild(el('h3', null, 'Muutokset')); head.appendChild(x); box.appendChild(head);
+  closeDetail = function () { closeDetail = null; $('detail').style.display = 'none'; };
+  x.onclick = closeDetail;
+  $('detail').style.display = 'block';
+  fetch('muutokset.json?v=' + VERSION).then(function (r) { return r.json(); }).then(function (list) {
+    list.forEach(function (n) {
+      var p = el('div', 'rnote'); p.appendChild(el('b', null, n.pvm + ' ')); p.appendChild(document.createTextNode(n.teksti));
+      box.appendChild(p);
+    });
+  }).catch(function () { box.appendChild(el('div', 'rnote', 'Muutoksia ei saatu ladattua.')); });
+};
+$('clock').onclick = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+// in plain Safari (not added to home screen) try the prefixed Fullscreen API on the first tap; no-op where unsupported
+document.addEventListener('click', function fs() {
+  var d = document.documentElement;
+  if (!navigator.standalone && d.webkitRequestFullscreen && !document.webkitFullscreenElement) { try { d.webkitRequestFullscreen(); } catch (e) {} }
+}, true);
+connect();
+</script>
+</body>
+</html>
