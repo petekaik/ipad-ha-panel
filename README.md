@@ -23,11 +23,11 @@ The loop that changes this page by itself (an hourly job, a low-cost model build
 
 | Measure | Value | Source |
 |---|---|---|
-| First render, iPad Air (2013), iOS 12.5.8 | median 878 ms over 13 boots, 2026-11-21 to 2026-12-05 | [first-render.json#L9](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/first-render.json#L9) |
-| First render, iPad (2018), iPadOS 17.7.11 | median 506 ms over 18 boots, same period | [first-render.json#L10](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/first-render.json#L10) |
-| Charger switched off at the upper limit | battery 100 %, plug off at 08:18 UTC when the logic went live | [charger-day.json#L21](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/charger-day.json#L21), [L48](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/charger-day.json#L48) |
-| Charger switched on at the floor | battery 25 %, plug on at 11:47 UTC (emergency charge) | [charger-day.json#L30](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/charger-day.json#L30), [L49](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/charger-day.json#L49) |
-| A weak charger lost to the screen | with the plug on, the battery still fell from 25 % to 1 % in 4 hours; after a stronger charger it rose from 1 % to 47 % in 2.5 hours | [charger-day.json#L30-L43](https://github.com/petekaik/ipad-ha-panel/blob/@SHA@/data/charger-day.json#L30-L43) |
+| First render, iPad Air (2013), iOS 12.5.8 | median 878 ms over 13 boots, 2026-11-21 to 2026-12-05 | [first-render.json#L9](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/first-render.json#L9) |
+| First render, iPad (2018), iPadOS 17.7.11 | median 506 ms over 18 boots, same period | [first-render.json#L10](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/first-render.json#L10) |
+| Charger switched off at the upper limit | battery 100 %, plug off at 08:18 UTC when the logic went live | [charger-day.json#L21](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/charger-day.json#L21), [L48](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/charger-day.json#L48) |
+| Charger switched on at the floor | battery 25 %, plug on at 11:47 UTC (emergency charge) | [charger-day.json#L30](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/charger-day.json#L30), [L49](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/charger-day.json#L49) |
+| A weak charger lost to the screen | with the plug on, the battery still fell from 25 % to 1 % in 4 hours; after a stronger charger it rose from 1 % to 47 % in 2.5 hours | [charger-day.json#L30-L43](https://github.com/petekaik/ipad-ha-panel/blob/546825109a8708e7817e1a9f505f77f5ce43f5b9/data/charger-day.json#L30-L43) |
 
 The median hides a long tail: the slowest boots (8.6 to 159 s) are boots where the page waited on the login
 screen or the iPad was asleep. The data files are exported from the private home system's telemetry and history
