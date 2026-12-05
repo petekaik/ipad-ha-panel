@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 (2026-12-05)
+
+- README: the charger figure says it switched off above the 60 % upper limit; "Not published" names what `ha/` does
+  publish. The export script now pins the figure links itself.
+
 ## 0.1.0 (2026-12-05)
 
 First public release, exported from the private home repository.
